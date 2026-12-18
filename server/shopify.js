@@ -93,6 +93,7 @@ async function gql(cfg, query, variables = {}, attempt = 0) {
 async function testConnection(settings) {
   const cfg = shopifyConfig(settings);
   if (!isConfigured(cfg)) throw new Error('Shopify is not configured yet.');
+  if (!cfg.shop.endsWith('.myshopify.com')) throw new Error(`Store domain must be the .myshopify.com address (Shopify admin → Settings → Domains), not ${cfg.shop}.`);
   const d = await gql(cfg, '{ shop { name myshopifyDomain currencyCode ianaTimezone } }');
   return d.shop;
 }

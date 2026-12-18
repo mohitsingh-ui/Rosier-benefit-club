@@ -288,7 +288,11 @@ admin.put('/settings', wrap(async (req, res) => {
   const b = req.body || {};
   if (b.shopify) {
     const x = b.shopify;
-    if ('shopDomain' in x) s.shopify.shopDomain = shopify.normShop(x.shopDomain);
+    if ('shopDomain' in x) {
+      const d = shopify.normShop(x.shopDomain);
+      if (d && !d.endsWith('.myshopify.com')) return res.status(400).json({ error: `Use your store's .myshopify.com address, not ${d}. Find it in Shopify admin → Settings → Domains.` });
+      s.shopify.shopDomain = d;
+    }
     if ('authMode' in x) s.shopify.authMode = x.authMode === 'token' ? 'token' : 'client_credentials';
     if ('clientId' in x) s.shopify.clientId = str(x.clientId, 200);
     if ('apiVersion' in x && /^\d{4}-\d{2}$/.test(x.apiVersion)) s.shopify.apiVersion = x.apiVersion;
