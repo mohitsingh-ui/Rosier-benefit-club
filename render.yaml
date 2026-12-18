@@ -1,0 +1,30 @@
+# One-click deploy on Render (https://render.com): New → Blueprint → pick this GitHub repo.
+services:
+  - type: web
+    name: rosier-members-portal
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_SECRET
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false # you type this in Render when creating the service
+      - key: PORTAL_TIMEZONE
+        value: Asia/Kolkata
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rosier-members-db
+          property: connectionString
+
+databases:
+  - name: rosier-members-db
+    plan: basic-256mb
+    region: singapore
