@@ -1,9 +1,13 @@
-# One-click deploy on Render (https://render.com): New → Blueprint → pick this GitHub repo.
+# Render Blueprint: New → Blueprint → this repo.
+# Free web plan. It uses the existing "rosier-people-db" database but keeps all its
+# data in its own table (DB_TABLE), so it never touches the other app's tables.
+# For production, add a card in Render and switch to a paid plan + its own database
+# (see README).
 services:
   - type: web
     name: rosier-members-portal
     runtime: node
-    plan: starter
+    plan: free
     region: singapore
     buildCommand: npm install --omit=dev
     startCommand: npm start
@@ -16,15 +20,12 @@ services:
       - key: ADMIN_USERNAME
         value: admin
       - key: ADMIN_PASSWORD
-        sync: false # you type this in Render when creating the service
+        sync: false # typed in Render when the Blueprint is created
       - key: PORTAL_TIMEZONE
         value: Asia/Kolkata
+      - key: DB_TABLE
+        value: rosier_members_portal
       - key: DATABASE_URL
         fromDatabase:
-          name: rosier-members-db
+          name: rosier-people-db
           property: connectionString
-
-databases:
-  - name: rosier-members-db
-    plan: basic-256mb
-    region: singapore

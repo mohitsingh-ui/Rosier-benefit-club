@@ -8,6 +8,8 @@ let pool = null;
 let filePath = null;
 let mem = {};
 let writeTimer = null;
+// Own table name, so the portal can share a database with another app safely.
+const T = /^[a-z_][a-z0-9_]{0,62}$/.test(process.env.DB_TABLE || '') ? process.env.DB_TABLE : 'docs';
 
 async function init() {
   if (process.env.DATABASE_URL) {
@@ -16,7 +18,7 @@ async function init() {
     const local = /localhost|127\.0\.0\.1/.test(url);
     const sslOff = process.env.DATABASE_SSL === 'false' || local;
     pool = new Pool({ connectionString: url, ssl: sslOff ? false : { rejectUnauthorized: false }, max: 5 });
-    await pool.query(`CREATE TABLE IF NOT EXISTS docs (
+    await pool.query(`CREATE TABLE IF NOT EXISTS ${T} (
       collection TEXT NOT NULL,
       id TEXT NOT NULL,
       data JSONB NOT NULL,
@@ -46,7 +48,7 @@ const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
 async function get(collection, id) {
   if (mode === 'pg') {
-    const r = await pool.query('SELECT data FROM docs WHERE collection=$1 AND id=$2', [collection, String(id)]);
+    const r = await pool.query(`SELECT data FROM ${T} WHERE collection=$1 AND id=$2`, [collection, String(id)]);
     return r.rows[0] ? r.rows[0].data : null;
   }
   return clone((mem[collection] || {})[id]) || null;
@@ -54,7 +56,7 @@ async function get(collection, id) {
 
 async function list(collection) {
   if (mode === 'pg') {
-    const r = await pool.query('SELECT data FROM docs WHERE collection=$1', [collection]);
+    const r = await pool.query(`SELECT data FROM ${T} WHERE collection=$1`, [collection]);
     return r.rows.map((x) => x.data);
   }
   return Object.values(mem[collection] || {}).map(clone);
@@ -63,7 +65,7 @@ async function list(collection) {
 async function put(collection, id, data) {
   if (mode === 'pg') {
     await pool.query(
-      `INSERT INTO docs (collection, id, data, updated_at) VALUES ($1,$2,$3,now())
+      `INSERT INTO ${T} (collection, id, data, updated_at) VALUES ($1,$2,$3,now())
        ON CONFLICT (collection, id) DO UPDATE SET data=EXCLUDED.data, updated_at=now()`,
       [collection, String(id), data]
     );
@@ -82,7 +84,7 @@ async function putMany(collection, items, idKey = 'id') {
       await client.query('BEGIN');
       for (const it of items) {
         await client.query(
-          `INSERT INTO docs (collection, id, data, updated_at) VALUES ($1,$2,$3,now())
+          `INSERT INTO ${T} (collection, id, data, updated_at) VALUES ($1,$2,$3,now())
            ON CONFLICT (collection, id) DO UPDATE SET data=EXCLUDED.data, updated_at=now()`,
           [collection, String(it[idKey]), it]
         );
@@ -103,7 +105,7 @@ async function putMany(collection, items, idKey = 'id') {
 
 async function del(collection, id) {
   if (mode === 'pg') {
-    await pool.query('DELETE FROM docs WHERE collection=$1 AND id=$2', [collection, String(id)]);
+    await pool.query(`DELETE FROM ${T} WHERE collection=$1 AND id=$2`, [collection, String(id)]);
     return;
   }
   if (mem[collection]) delete mem[collection][id];
